@@ -1,7 +1,9 @@
 // Live Redis/BullMQ integration. Runs only when REDIS_URL is set (CI provides
 // a redis service container; locally: REDIS_URL=redis://localhost:6379 npm test).
 process.env.NODE_ENV = 'test';
-process.env.BULLMQ_QUEUE_NAME = 'hireready-jobs-it';
+// Unique queue per test process: stale jobs from an earlier run against
+// the same Redis must never leak into this run.
+process.env.BULLMQ_QUEUE_NAME = `hireready-jobs-it-${process.pid}`;
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -47,19 +49,23 @@ maybe('BullMQ: job completes, failing job retries then succeeds, status from Red
 maybe('BullMQ: queued job survives worker restart (payload durable in Redis)', async () => {
   const queue = require('../src/services/queue');
   const { Queue } = require('bullmq');
-  // Enqueue directly into Redis while no worker is consuming this job type,
-  // then (re)start the worker via close+enqueue path and confirm completion.
+  let ran = false;
+  queue.registerHandler('it-restart', async (payload) => { ran = payload.marker; return { marker: payload.marker }; });
+  // Stop the worker FIRST, then enqueue directly into Redis. (Enqueueing
+  // while the previous test's worker is still running lets it pick the
+  // job up immediately; force-closing then strands it 'active' until
+  // BullMQ stalled-job detection — a different scenario, and the cause
+  // of the CI failure this ordering fixes.)
+  await queue.closeQueue();
   const rawQueue = new Queue(process.env.BULLMQ_QUEUE_NAME, {
     connection: { url: process.env.REDIS_URL, maxRetriesPerRequest: null },
   });
-  let ran = false;
-  queue.registerHandler('it-restart', async (payload) => { ran = payload.marker; return { marker: payload.marker }; });
   const jobId = `it-restart-${Date.now()}`;
   await rawQueue.add('it-restart', { jobId, type: 'it-restart', payload: { marker: 'survived' } },
     { jobId, attempts: 2, backoff: { type: 'exponential', delay: 100 } });
   await rawQueue.close();
-  // Restart worker:
-  await queue.closeQueue();
+  assert.equal(ran, false, 'no worker ran the job before restart');
+  // Restart worker: it must pick the durable queued job up from Redis.
   queue.initBull();
   let view;
   for (let i = 0; i < 50; i++) {

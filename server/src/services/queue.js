@@ -110,7 +110,17 @@ function initBull() {
       record.finishedAt = new Date().toISOString();
       await persistJob(record);
       return capResult(record.result);
-    }, { connection: bullConnection });
+    }, {
+      connection: bullConnection,
+      // Faster crash recovery than BullMQ defaults (30s lock + 30s stalled
+      // check): a worker that dies mid-job leaves the job 'active' until
+      // its lock expires and the stalled checker requeues it. A live
+      // worker renews the lock automatically, so a shorter lock only
+      // matters if the event loop is blocked longer than lockDuration.
+      lockDuration: Number(process.env.BULLMQ_LOCK_DURATION_MS || 15000),
+      stalledInterval: Number(process.env.BULLMQ_STALLED_INTERVAL_MS || 5000),
+      maxStalledCount: Number(process.env.BULLMQ_MAX_STALLED_COUNT || 2),
+    });
     bullWorker.on('error', () => { /* keep queue; jobs remain durable in Redis */ });
     bullQueue.on('error', () => { /* surfaced on enqueue */ });
     return true;

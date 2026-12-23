@@ -14,7 +14,18 @@ section, and the README.
 
 | Check | Result |
 |---|---|
-| Backend tests (node:test + supertest + in-memory Mongo) | **87 pass + 5 Redis-integration skips locally (92 total); 92/92 expected in CI with real Redis** |
+| Backend tests (node:test + supertest + in-memory Mongo) | **92/92 pass with real Redis (verified locally 2026-12-23, two consecutive full runs; 87 pass + 5 Redis-integration skips without Redis)** |
+
+> CI run 51304793138 (2026-12-23) failed backend tests: the BullMQ
+> worker-restart integration test enqueued while the previous test's
+> worker was still running, then force-closed it mid-job, stranding the
+> job `active` until BullMQ stalled-job detection (30s defaults) past
+> the test's 10s poll. Fixed by stopping the worker before enqueueing
+> (the scenario the test claims to cover), using a per-process queue
+> name, and shortening worker lock/stalled timings (15s/5s,
+> env-tunable) so real mid-job worker death also recovers faster.
+> Reproduced locally against real Redis 7.4 before the fix
+> (91 pass / 1 fail, same assertion) and 92/92 twice after.
 | Frontend tests (Vitest + Testing Library) | **23/23 pass** |
 | Production build | Green; no demo credentials in bundle (grep-verified) |
 | Live verify script vs local API+runner+Mongo | 14/15 pass (only Node version: local 24 vs pinned 22) |
