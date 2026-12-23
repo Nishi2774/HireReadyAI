@@ -16,6 +16,11 @@ const { parseStructured } = require('./services/resumeParser');
 const DEMO_EMAIL = 'demo@hireready.dev';
 
 async function seed() {
+  // Hard guard: demo/admin credentials are public in the README, so they must
+  // never exist in a production database.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to seed demo accounts with NODE_ENV=production');
+  }
   await connectDB();
   const existing = await User.findOne({ email: DEMO_EMAIL });
   if (existing) {

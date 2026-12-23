@@ -434,3 +434,20 @@ behaviour changes. Docs now match the implementation:
   (`verify-runner-host.js --strict`), complete dependency-audit results
   from CI (incl. lower-severity review), and human-labelled benchmark
   results — not more features.
+
+## First CI run: dependency audit gate caught real vulnerabilities (2026-12-23)
+
+Repo published to GitHub; first Actions run failed at the full-audit
+step (later steps skipped) — the gate working as intended, not weakened.
+OSV-identified: mongodb driver critical/high (server prod+dev),
+react-router high (client prod), tinypool critical + parse5 high
+(client dev). Fixed via mongoose 9.13.6, mongodb-memory-server 12.1.0,
+react-router-dom 7.18.8, vitest 4.1.12, jsdom 31.3.0 (details in
+server/DEPENDENCY-AUDIT.md). Mongoose 9 async pre-hook migration in
+User.js. Local re-verification: backend 87+5 skips, frontend 23/23,
+build/CSP/secrets green, OSV zero. CI re-run pending push.
+Secrets review: demo/admin credentials are local-seed-only; seed now
+hard-refuses NODE_ENV=production; git history contains only
+.env.example files, no .env/secrets; no public deployment exists yet,
+so demo credentials authenticate nowhere public. Screenshots remain a
+checklist (not fabricated); deployment still pending owner's accounts.

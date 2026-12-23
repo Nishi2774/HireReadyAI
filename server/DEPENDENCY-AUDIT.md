@@ -69,3 +69,29 @@ low and info findings are therefore visible in the CI log but do **not**
 fail the build — a human must read, triage and record a decision on
 them before any public launch. This is an explicit item on the README
 pre-release checklist.
+
+## CI audit failure and fix (2026-12-23, first GitHub Actions run)
+
+The first public CI run failed at the full-audit gate (high/critical),
+exactly as designed. Local `npm audit` remains registry-blocked here, so
+vulnerabilities were identified via the OSV database against all three
+lockfiles:
+
+- server: `mongodb` driver 6.20.0 (prod, via mongoose 8) — critical
+  GHSA-qmhq-mh7j-xr7c, high GHSA-77w5-j825-v4qm, moderate
+  GHSA-c5cf-gf4q-92vj; `mongodb` 6.22.0 (dev, via mongodb-memory-server).
+- client: `react-router` 6.30.6 (prod) — high GHSA-x8j4-g9rr-8j87 plus
+  moderates; `tinypool` 1.1.1 (dev, via vitest 3) — critical
+  GHSA-5gmw-xhrv-c9v3/GHSA-85c8-ppgw-ccpr; `parse5` 7.3.0 (dev, via
+  jsdom 26) — high GHSA-wp8c-jm64-5g84; vitest/@vitest/mocker moderates.
+- runner: no dependencies, nothing flagged.
+
+Fixes (major upgrades, CI gate unchanged): mongoose 8 -> 9.13.6
+(mongodb driver 7.x), mongodb-memory-server 10 -> 12.1.0,
+react-router-dom 6 -> 7.18.8, vitest 3 -> 4.1.12, jsdom 26 -> 31.3.0,
+plus explicit `@testing-library/dom` dev dependency. Mongoose 9 removed
+`next` callbacks from pre-hooks; `server/src/models/User.js` hooks were
+converted to async style. After the upgrade an OSV re-check of all three
+lockfiles reported zero known vulnerabilities; backend 87 pass + 5 Redis
+skips, frontend 23/23, production build green locally. The authoritative
+`npm audit` result still comes from CI on push.

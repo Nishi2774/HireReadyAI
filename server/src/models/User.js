@@ -38,24 +38,21 @@ const userSchema = new mongoose.Schema({
   codingAttempts: { type: [codingAttemptSchema], default: [] },
 }, { timestamps: true });
 
-userSchema.pre('save', function encryptStructuredProfileFields(next) {
-  try {
-    const { encryptStructuredProfile, encryptJdAnalysis } = require('../services/crypto');
-    if (this.structuredProfile) {
-      this.structuredProfile = encryptStructuredProfile(this.structuredProfile);
-      this.markModified('structuredProfile');
-    }
-    if (this.jdAnalysis) {
-      this.jdAnalysis = encryptJdAnalysis(this.jdAnalysis);
-      this.markModified('jdAnalysis');
-    }
-    next();
-  } catch (err) { next(err); }
+// Mongoose 9 pre-hooks are async-only (no next callback).
+userSchema.pre('save', async function encryptStructuredProfileFields() {
+  const { encryptStructuredProfile, encryptJdAnalysis } = require('../services/crypto');
+  if (this.structuredProfile) {
+    this.structuredProfile = encryptStructuredProfile(this.structuredProfile);
+    this.markModified('structuredProfile');
+  }
+  if (this.jdAnalysis) {
+    this.jdAnalysis = encryptJdAnalysis(this.jdAnalysis);
+    this.markModified('jdAnalysis');
+  }
 });
-userSchema.pre('save', async function hashPassword(next) {
-  if (!this.isModified('password')) return next();
+userSchema.pre('save', async function hashPassword() {
+  if (!this.isModified('password')) return;
   this.password = await bcrypt.hash(this.password, 10);
-  next();
 });
 userSchema.methods.comparePassword = function comparePassword(candidate) {
   return bcrypt.compare(candidate, this.password);
