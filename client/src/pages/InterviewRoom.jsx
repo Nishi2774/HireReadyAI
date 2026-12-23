@@ -311,6 +311,12 @@ export default function InterviewRoom() {
             <span className="timer-pill"><span className="timer-label">This question</span>{formatClock(questionSec)}</span>
             <span className="timer-pill"><span className="timer-label">Total</span>{formatClock(totalSec)}</span>
           </div>
+          {total > 0 && (
+            <div className="progress-track" role="progressbar" aria-label="Interview progress"
+              aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.min(currentNumber, total)}>
+              <div className="progress-fill" style={{ width: `${Math.min(100, (currentNumber / total) * 100)}%` }} />
+            </div>
+          )}
 
           {feedback ? (
             <>

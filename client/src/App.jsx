@@ -47,7 +47,7 @@ export function AppRoutes() {
         <Route path="*" element={<NotFound />} />
       </Routes>
       </div>
-      <footer className="footer">HireReady AI — practise deliberately, interview confidently.</footer>
+      <footer className="footer"><strong>HireReady AI</strong> — practise deliberately, interview confidently.<br /><span>Resume analysis · Voice mock interviews · Coding drills · 30-day plan</span></footer>
     </div>
   );
 }

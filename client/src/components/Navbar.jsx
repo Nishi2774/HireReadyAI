@@ -26,7 +26,7 @@ export default function Navbar() {
   return (
     <header className="navbar">
       <Link to={user ? '/dashboard' : '/'} className="brand" aria-label="HireReady AI home">
-        <span className="brand-mark" aria-hidden="true">H</span>
+        <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m4 13 5 5L20 6" /></svg></span>
         <span>HireReady <span className="brand-accent">AI</span></span>
       </Link>
 
@@ -48,7 +48,7 @@ export default function Navbar() {
                 {label}
               </NavLink>
             ))}
-            <span className="nav-user" title={user.email}>{user.name?.split(' ')[0] || 'You'}</span>
+            <span className="nav-user" title={user.email}><span className="nav-avatar" aria-hidden="true">{(user.name?.trim()?.[0] || 'Y').toUpperCase()}</span>{user.name?.split(' ')[0] || 'You'}</span>
             <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout}>Log out</button>
           </nav>
         </>

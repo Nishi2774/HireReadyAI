@@ -25,12 +25,14 @@ function TrendChart({ trend }) {
           const y = H - PAD - (v / max) * (H - PAD * 2);
           return (
             <g key={v}>
-              <line x1={PAD} x2={W - PAD} y1={y} y2={y} stroke="#23406c" strokeDasharray="3 4" />
-              <text x={4} y={y + 4} fill="#8ea3bd" fontSize="11">{v}</text>
+              <line x1={PAD} x2={W - PAD} y1={y} y2={y} stroke="rgba(94,135,190,0.35)" strokeDasharray="3 4" />
+              <text x={4} y={y + 4} fill="#a3b8d2" fontSize="11">{v}</text>
             </g>
           );
         })}
-        {points.length > 1 && <path d={path} fill="none" stroke="#2dd4bf" strokeWidth="3" strokeLinejoin="round" />}
+        <defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.45" /><stop offset="100%" stopColor="#2dd4bf" stopOpacity="0.02" /></linearGradient></defs>
+        {points.length > 1 && <path d={`${path} L${points[points.length-1].x.toFixed(1)},${H-PAD} L${points[0].x.toFixed(1)},${H-PAD} Z`} fill="url(#trendFill)" />}
+        {points.length > 1 && <path d={path} fill="none" stroke="#2dd4bf" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
         {points.map((p, i) => (
           <g key={i}>
             <rect x={p.x - 11} y={p.y} width="22" height={H - PAD - p.y} rx="4" fill="rgba(20,184,166,0.28)" />
@@ -99,7 +101,7 @@ export default function Dashboard() {
         <ErrorState title="Couldn't load your dashboard" message={error || 'Please try again.'} onRetry={load} />
       ) : (
         <>
-          <div className="grid grid-4" style={{ marginBottom: '1.1rem' }}>
+          <div className="grid grid-5">
             {stats.map(([label, value, unit, sub]) => (
               <div key={label} className="card stat-card">
                 <div className="stat-label">{label}</div>
@@ -110,7 +112,7 @@ export default function Dashboard() {
           </div>
 
           <div className="card">
-            <h2>Score trend</h2>
+            <div className="section-head"><h2>Score trend</h2><span className="badge badge-followup">per interview</span></div>
             <TrendChart trend={dash.scoreTrend} />
           </div>
 

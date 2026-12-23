@@ -72,7 +72,7 @@ export default function QuestionBank() {
               const qid = q.id || q._id;
               const open = Boolean(revealed[qid]);
               return (
-                <article key={qid} className="card">
+                <article key={qid} className="card card-hover">
                   <div className="row-meta" style={{ marginBottom: '0.5rem' }}>
                     {q.topic && <span className="badge">{q.topic}</span>}
                     {q.role && <span className="badge">{q.role}</span>}

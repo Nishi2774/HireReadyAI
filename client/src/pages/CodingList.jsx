@@ -56,7 +56,7 @@ export default function CodingList() {
         </label>
       </div>
       {submissions.length > 0 && (
-        <section className="card" style={{ marginBottom: '1rem' }}>
+        <section className="card card-hover" style={{ marginBottom: '1rem' }}>
           <h2>Submission history</h2>
           <div className="list-rows">
             {submissions.map((sub) => (

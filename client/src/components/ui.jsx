@@ -23,7 +23,7 @@ export function Skeleton({ rows = 3 }) {
 export function EmptyState({ title, message, actionLabel, actionTo, onAction }) {
   return (
     <div className="empty-state">
-      <div className="empty-icon" aria-hidden="true">◎</div>
+      <div className="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8M8.5 11h5" /></svg></div>
       <h3>{title}</h3>
       {message && <p>{message}</p>}
       {actionLabel && actionTo && <Link className="btn btn-primary" to={actionTo}>{actionLabel}</Link>}

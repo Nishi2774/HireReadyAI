@@ -82,7 +82,7 @@ export default function StartInterview() {
           <legend className="field-label">Interview type</legend>
           <div className="grid grid-2">
             {TYPES.map(([value, label, desc]) => (
-              <label key={value} className="card" style={{ padding: '0.9rem 1rem', cursor: 'pointer', borderColor: form.type === value ? 'var(--teal-500)' : undefined }}>
+              <label key={value} className="card option-card" style={{ padding: '0.9rem 1rem', cursor: 'pointer', borderColor: form.type === value ? 'var(--teal-500)' : undefined }}>
                 <input type="radio" name="type" value={value} checked={form.type === value} onChange={set('type')} style={{ marginRight: '0.5rem', width: 20, height: 20, accentColor: 'var(--teal-500)' }} />
                 <strong>{label}</strong>
                 <span className="muted" style={{ display: 'block', fontSize: '0.9rem', marginTop: '0.25rem' }}>{desc}</span>
