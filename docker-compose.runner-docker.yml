@@ -1,0 +1,27 @@
+# Production execution mode override:
+#   docker build -f runner/Dockerfile.worker -t hireready-runner-worker:latest ./runner
+#   docker compose -f docker-compose.yml -f docker-compose.runner-docker.yml up
+#
+# The runner control service spawns one ephemeral execution container per
+# run with --network none (see runner/src/dockerExec.js): untrusted code
+# has no network interface and cannot reach the API on runner-net.
+#
+# WARNING: mounting /var/run/docker.sock gives the runner root-equivalent
+# control of the Docker host. Run this only on a dedicated or rootless
+# Docker host (or a gVisor/Firecracker-backed runtime) for multi-tenant
+# use. Never mount the socket into the API container.
+services:
+  coding-runner:
+    environment:
+      RUNNER_EXECUTION: docker
+      RUNNER_WORKER_IMAGE: ${RUNNER_WORKER_IMAGE:-hireready-runner-worker:latest}
+      # Persistent cleanup-reconciliation state: unresolved execution
+      # containers survive runner restarts and are retried until removal
+      # is confirmed. The named volume must be writable by uid 10001
+      # (chown on first use if your Docker creates it root-owned).
+      RUNNER_CLEANUP_STATE_PATH: /var/lib/hireready-cleanup/state.json
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - runner-cleanup-state:/var/lib/hireready-cleanup
+volumes:
+  runner-cleanup-state: {}
