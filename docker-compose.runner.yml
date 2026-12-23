@@ -1,0 +1,22 @@
+# Runner-only compose (when the API runs elsewhere but can join runner-net).
+# Prefer the full docker-compose.yml. The runner has no published ports and
+# no internet egress (internal network); only services on runner-net reach it.
+services:
+  coding-runner:
+    build: ./runner
+    user: "10001:10001"
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    environment:
+      NODE_ENV: production
+      PORT: 5050
+      RUNNER_SECRET: ${RUNNER_SECRET:?Set RUNNER_SECRET in .env}
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [runner-net]
+networks:
+  runner-net:
+    internal: true

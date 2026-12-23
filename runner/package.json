@@ -1,0 +1,1 @@
+{"description":"Isolated code-runner service for HireReady AI (private network only)","engines":{"node":"22.x"},"main":"src/server.js","name":"hireready-runner","private":true,"scripts":{"start":"node src/server.js"},"version":"1.0.0"}

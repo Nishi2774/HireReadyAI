@@ -1,0 +1,84 @@
+# HireReady AI — Render blueprint: LIMITED deployment path, read carefully.
+#
+# What this blueprint deploys:
+#   - hireready-api: Node web service (strict lockfile install: npm ci).
+#   - hireready-runner: private Docker service running the runner CONTROL
+#     process in PROCESS execution mode (RUNNER_EXECUTION=process below).
+#
+# What this blueprint does NOT deploy:
+#   The isolated per-run Docker execution architecture. Render gives the
+#   runner no Docker socket and no way to spawn sibling containers, so
+#   untrusted code here runs as a disposable child process (empty env +
+#   Node permission model) inside the runner container. That is a
+#   deliberately limited/demo-grade boundary, NOT the hardened sandbox.
+#
+# Intended production path for public multi-user use:
+#   A dedicated Docker host (rootless Docker, or gVisor/Firecracker
+#   runtime) running docker-compose.yml +
+#   docker-compose.runner-docker.yml with RUNNER_EXECUTION=docker, where
+#   every run is an ephemeral --network none container. Verify that host
+#   with scripts/verify-runner-host.js --strict before public launch.
+#   Do not describe the Render blueprint as deploying that architecture.
+services:
+  - type: web
+    name: hireready-api
+    runtime: node
+    rootDir: server
+    # Strict, lockfile-authoritative install (same as CI). No npm install
+    # fallback: if npm ci fails, the deploy fails rather than silently
+    # producing a less reproducible install.
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_EXPIRES_IN
+        value: 15m
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: RUNNER_URL
+        sync: false
+      - key: RUNNER_SECRET
+        sync: false
+  # Private runner CONTROL service (no public URL). Set the API's
+  # RUNNER_URL to http://hireready-runner:5050 and the same RUNNER_SECRET
+  # on both services. NOTE: verify private-service networking + port on
+  # your Render plan; it has not been observed live yet.
+  #
+  # EXECUTION MODE IS PROCESS (limited): no Docker socket is available on
+  # Render, so per-run --network none containers cannot be spawned here.
+  # This is explicit, not a default to discover later. For the isolated
+  # architecture use the dedicated/rootless Docker host path above.
+  - type: pserv
+    name: hireready-runner
+    runtime: docker
+    rootDir: runner
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "5050"
+      - key: RUNNER_EXECUTION
+        value: process
+      - key: RUNNER_SECRET
+        sync: false

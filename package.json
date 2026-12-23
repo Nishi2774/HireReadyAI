@@ -1,0 +1,20 @@
+{
+  "description": "HireReady AI \u2014 AI Mock Interview & Viva Coach for final-year CSE students",
+  "name": "hireready-ai",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix client run build",
+    "check:secrets": "node scripts/check-secrets.js",
+    "dev:client": "npm --prefix client run dev",
+    "dev:server": "npm --prefix server run dev",
+    "install:all": "npm --prefix server ci && npm --prefix client ci",
+    "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server test && npm --prefix client test",
+    "check:csp": "node client/scripts/check-csp.cjs",
+    "csp:apply": "node client/scripts/apply-csp.cjs"
+  },
+  "version": "1.0.0",
+  "engines": {
+    "node": "22.x"
+  }
+}

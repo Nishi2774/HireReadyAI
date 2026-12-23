@@ -1,0 +1,72 @@
+# Full stack. Network model (P0 fix):
+#   runner-net (internal: true) carries ONLY API <-> runner CONTROL traffic.
+#   Untrusted code never runs on runner-net: with RUNNER_EXECUTION=docker
+#   (docker-compose.runner-docker.yml) each run is an ephemeral container
+#   with --network none, so compromised code cannot reach the API peer.
+#   Default below is dev child-process mode inside the runner container.
+# Set secrets in .env (never commit):
+#   JWT_SECRET, RUNNER_SECRET (openssl rand -hex 32 each)
+services:
+  mongo:
+    image: mongo:7
+    volumes: [mongo-data:/data/db]
+    ports: ["27017:27017"]
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redis-data:/data]
+    ports: ["6379:6379"]
+  server:
+    build: ./server
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGO_URI: mongodb://mongo:27017/hireready-ai
+      REDIS_URL: redis://redis:6379
+      REDIS_REQUIRED: "true" # fail closed if Redis is down (no silent job loss)
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_EXPIRES_IN: 15m
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      CLIENT_ORIGIN: http://localhost:8080
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      RUNNER_URL: http://coding-runner:5050
+      RUNNER_SECRET: ${RUNNER_SECRET:?Set RUNNER_SECRET in .env}
+    ports: ["5000:5000"]
+    depends_on: [mongo, redis, coding-runner]
+    networks: [default, runner-net]
+  client:
+    build:
+      context: ./client
+      # Local dev ONLY: explicitly select the development build so the
+      # localhost API origin may be stamped into the CSP. Production
+      # builds (the Dockerfile default) require an explicit https
+      # VITE_API_URL and fail without one.
+      args: { BUILD_ENV: development, VITE_API_URL: http://localhost:5000/api }
+    ports: ["8080:80"]
+    depends_on: [server]
+  coding-runner:
+    build: ./runner
+    user: "10001:10001"
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    environment:
+      NODE_ENV: production
+      PORT: 5050
+      RUNNER_EXECUTION: ${RUNNER_EXECUTION:-process} # docker = per-run --network none containers (see override)
+      RUNNER_WORKER_IMAGE: ${RUNNER_WORKER_IMAGE:-hireready-runner-worker:latest}
+      RUNNER_MAX_CONCURRENT: "2" # 2 workers fit 256MB; bursts queue (RUNNER_MAX_QUEUE)
+      RUNNER_WORKER_HEAP_MB: "48"
+      RUNNER_SECRET: ${RUNNER_SECRET:?Set RUNNER_SECRET in .env}
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [runner-net]
+    # No ports: reachable only from the API over runner-net.
+networks:
+  runner-net:
+    internal: true
+volumes: { mongo-data: {}, redis-data: {} }
