@@ -35,6 +35,10 @@ cleanup
 
 docker build -t hireready-runner ./runner
 docker build -f runner/Dockerfile.worker -t hireready-runner-worker:latest ./runner
+# Docker mode spawns per-run containers from inside the control container,
+# so the runner image MUST ship the Docker CLI (regression: it once did
+# not, and docker-mode health/sweep/execution all failed silently).
+docker run --rm --entrypoint docker hireready-runner --version
 
 # --- P0: per-run execution container has NO network interface ---
 # A dummy "API" container on a normal bridge network; code inside a
@@ -134,17 +138,27 @@ docker run -d --name runner-docker-mode --network "$NET" \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -e RUNNER_SECRET="$SECRET" -e RUNNER_EXECUTION=docker -e RUNNER_WORKER_IMAGE=hireready-runner-worker:latest \
   hireready-runner
+HEALTH_OK=0
 for i in $(seq 1 30); do
-  if docker exec runner-docker-mode wget -qO- http://127.0.0.1:5050/health 2>/dev/null | grep -q '"executionMode":"docker"'; then break; fi
+  if docker exec runner-docker-mode wget -qO- http://127.0.0.1:5050/health 2>/dev/null | grep -q '"executionMode":"docker"'; then HEALTH_OK=1; break; fi
   sleep 1
 done
+if [ "$HEALTH_OK" != "1" ]; then
+  echo "FAIL: docker-mode runner never became healthy; health + logs:"
+  docker exec runner-docker-mode wget -qO- http://127.0.0.1:5050/health || true; echo
+  docker logs runner-docker-mode || true
+  exit 1
+fi
+docker exec runner-docker-mode wget -qO- http://127.0.0.1:5050/health; echo
 # Startup orphan sweep: the planted container must be gone.
 for i in $(seq 1 15); do
   if ! docker ps -aq --filter name=hireready-exec-orphan-test | grep -q .; then break; fi
   sleep 1
 done
 if docker ps -aq --filter name=hireready-exec-orphan-test | grep -q .; then
-  echo "FAIL: orphaned execution container was not swept at runner startup"; exit 1
+  echo "FAIL: orphaned execution container was not swept at runner startup"
+  docker logs runner-docker-mode || true
+  exit 1
 fi
 echo "startup orphan sweep confirmed"
 assert_no_exec_containers "startup sweep"

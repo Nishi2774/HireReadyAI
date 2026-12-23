@@ -9,7 +9,7 @@ const { EventEmitter } = require('node:events');
 const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
-const { buildDockerArgs, executeInContainer } = require('../../runner/src/dockerExec');
+const { buildDockerArgs, executeInContainer, dockerEnv } = require('../../runner/src/dockerExec');
 const queue = require('../src/services/queue');
 
 let mongo; let app; let User;
@@ -38,6 +38,20 @@ test('docker execution args: network none, hardened, no secrets, ephemeral', () 
   assert.equal(args[args.length - 1], 'hireready-runner-worker:latest');
   assert.throws(() => buildDockerArgs({ image: '--privileged' }), /Invalid runner worker image/);
   assert.throws(() => buildDockerArgs({ image: 'x; rm -rf /' }), /Invalid runner worker image/);
+});
+
+test('runner image ships Docker CLI; dockerEnv pins CLI config to tmpfs', () => {
+  // Regression (CI docker job): docker mode runs the CLI from inside the
+  // control container; the image once lacked the binary, so health,
+  // orphan sweep and execution all failed while process mode passed.
+  const dockerfile = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '../../runner/Dockerfile'), 'utf8');
+  assert.match(dockerfile, /apk add --no-cache docker-cli/);
+  assert.match(dockerfile, /USER 10001:10001/);
+  const env = dockerEnv();
+  assert.ok(env.HOME, 'HOME set for Docker CLI');
+  assert.ok(env.DOCKER_CONFIG, 'DOCKER_CONFIG set for Docker CLI');
+  assert.ok(!('RUNNER_SECRET' in env), 'no secrets in docker CLI env');
 });
 
 test('executeInContainer: stdin payload has inputs only, parses results, clean daemon failure', async () => {

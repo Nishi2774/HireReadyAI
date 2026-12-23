@@ -100,6 +100,12 @@ function dockerEnv() {
   const env = {};
   if (process.env.DOCKER_HOST) env.DOCKER_HOST = process.env.DOCKER_HOST;
   if (process.env.PATH) env.PATH = process.env.PATH;
+  // The control container runs as uid 10001 with a read-only rootfs and
+  // no real home; without HOME the Docker CLI can fail before reaching
+  // the daemon. Pin its config to tmpfs /tmp (never carries secrets:
+  // --pull never, no registry auth is used or wanted).
+  env.HOME = process.env.HOME || '/tmp';
+  env.DOCKER_CONFIG = process.env.DOCKER_CONFIG || '/tmp/.docker';
   return env;
 }
 
@@ -290,7 +296,7 @@ function reconcileCleanup(opts = {}) { return reconciler.reconcileOnce({ runDock
 function startCleanupReconciliation(opts = {}) { return reconciler.startReconciliationLoop({ runDocker, ...opts }); }
 
 module.exports = {
-  buildDockerArgs, executeInContainer, cleanupContainer, cleanupOrphanedContainers,
+  buildDockerArgs, executeInContainer, cleanupContainer, cleanupOrphanedContainers, dockerEnv,
   dockerAvailable, runDocker, getCleanupMetrics, recordCleanupFailure,
   reconcileCleanup, startCleanupReconciliation,
   listUnresolvedCleanup: reconciler.listUnresolved,
