@@ -48,6 +48,23 @@ test('apply stamps exact https origin into both files; strict then passes', () =
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('stamped nginx.conf passes CI image greps (no placeholder/loopback literals)', () => {
+  // Regression: CI extracts nginx.conf from the production client image and
+  // greps the WHOLE file (comments included) for the placeholder token and
+  // the loopback hostname. Both literals in explanatory comments made that
+  // step fail after a successful build/stamp (CI run 51307128888).
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hireready-csp-ci-'));
+  for (const f of ['nginx.conf', 'vercel.json']) {
+    fs.copyFileSync(path.join(__dirname, '..', '..', 'client', f), path.join(dir, f));
+  }
+  applyOrigin({ dir, origin: 'https://api.example.com' });
+  const stamped = fs.readFileSync(path.join(dir, 'nginx.conf'), 'utf8');
+  assert.match(stamped, /connect-src 'self' https:\/\/api\.example\.com/);
+  assert.doesNotMatch(stamped, /localhost/);
+  assert.doesNotMatch(stamped, /__API_ORIGIN__/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('apiOriginFrom rejects non-https and localhost without opt-in', () => {
   assert.throws(() => apiOriginFrom('http://api.example.com/api'), /https/);
   assert.throws(() => apiOriginFrom('http://localhost:5000/api'), /https/);

@@ -201,8 +201,8 @@ bash scripts/runner-container-test.sh     # Docker: real execution in container
 node scripts/benchmark.js                 # AI evaluator benchmark
 ```
 
-- Backend: **92 tests — 87 pass + 5 Redis-integration skips locally;
-  92/92 expected in CI with real Redis** — auth incl. concurrent-refresh/replay, resume PDF/DOCX + JD match,
+- Backend: **93 tests — 88 pass + 5 Redis-integration skips locally;
+  93/93 expected in CI with real Redis** — auth incl. concurrent-refresh/replay, resume PDF/DOCX + JD match,
   semantic scoring regression, runner service + attacks + concurrency,
   Redis/BullMQ retries + worker-restart persistence, benchmark + kappa.
 - Frontend: **23/23** (Vitest + Testing Library). Production build green,
@@ -405,8 +405,8 @@ steps, not new features:
 > Redis/BullMQ) with PDF/DOCX resume intelligence, company-pattern adaptive
 > interviews, semantic answer evaluation benchmarked on 100 labelled answers
 > (98% synthetic band accuracy, MAE 2.7), and a container-isolated coding runner;
-> verified by 92 backend tests (87 pass + 5 Redis-integration skips
-> locally; 92/92 expected in CI) + 23 frontend tests and CI Docker
+> verified by 93 backend tests (88 pass + 5 Redis-integration skips
+> locally; 93/93 expected in CI) + 23 frontend tests and CI Docker
 > isolation tests.
 
 ## Future scope
